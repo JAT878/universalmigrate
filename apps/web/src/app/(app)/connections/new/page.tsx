@@ -33,7 +33,6 @@ export default function NewConnectionPage() {
   const {
     register,
     handleSubmit,
-    watch,
     setValue,
     formState: { errors },
   } = useForm<FormData>({
@@ -44,8 +43,6 @@ export default function NewConnectionPage() {
       ssl_mode: "prefer",
     },
   });
-
-  const engineType = watch("engine_type");
 
   const handleEngineChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const eng = e.target.value as keyof typeof ENGINE_DEFAULTS;

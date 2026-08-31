@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { api } from "@/lib/api";
 import { headers } from "next/headers";
 
 async function getConnections(orgId: string) {
