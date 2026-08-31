@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.gitignore
+README*
+*.md
+.env*
+!.env.example
+.eslintrc*
+.prettierrc*
+Dockerfile
+.dockerignore

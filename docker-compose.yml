@@ -1,0 +1,121 @@
+version: "3.9"
+
+# ────────────────────────────────────────────────────────────────────────────
+# UniversalMigrate — local development stack
+#
+# Services:
+#   postgres   — control plane database (and source/dest for PG migrations)
+#   mysql      — test source/destination for MySQL migrations
+#   sqlserver  — test source/destination for SQL Server migrations
+#   api        — FastAPI control plane
+#   web        — Next.js frontend
+# ────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── Control-plane database ───────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: universalmigrate
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ── Test MySQL instance (source/destination for Phase 1+) ────────────────
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-mysqlpass}
+      MYSQL_DATABASE: um_test
+      MYSQL_USER: umuser
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-umpass}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "--password=${MYSQL_ROOT_PASSWORD:-mysqlpass}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    command: --default-authentication-plugin=mysql_native_password
+
+  # ── Test SQL Server instance (source/destination for Phase 1+) ──────────
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-StrongPass1!}
+      MSSQL_PID: Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql
+    healthcheck:
+      test: [
+        "CMD-SHELL",
+        "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P '${MSSQL_SA_PASSWORD:-StrongPass1!}' -Q 'SELECT 1' || exit 1"
+      ]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  # ── Control-plane API ─────────────────────────────────────────────────────
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/universalmigrate
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-change-me-in-production}
+      CORS_ORIGINS: '["http://localhost:3000"]'
+      ENVIRONMENT: development
+      DEBUG: "false"
+      COOKIE_SECURE: "false"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./apps/api:/app  # hot reload in dev
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Frontend ──────────────────────────────────────────────────────────────
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      API_INTERNAL_URL: http://api:8000
+      NODE_ENV: development
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pg_data:
+  mysql_data:
+  mssql_data:
