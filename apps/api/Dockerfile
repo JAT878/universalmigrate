@@ -2,17 +2,11 @@ FROM python:3.11-slim AS base
 
 WORKDIR /app
 
-# System deps:
-#   gcc + libfreetds-dev  → pymssql (needs FreeTDS C lib at compile time)
-#   libpq-dev             → asyncpg / psycopg2 wheel builds (optional, belt-and-braces)
-#   curl                  → used by Docker healthcheck
-# Purge build deps in the same layer to keep image small.
+# curl is required for the docker-compose healthcheck.
+# pymssql, asyncpg, and cryptography all ship manylinux binary wheels
+# so no C build tools or FreeTDS headers are needed.
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
-        gcc \
-        libfreetds-dev \
-        libpq-dev \
-        curl && \
+    apt-get install -y --no-install-recommends curl && \
     rm -rf /var/lib/apt/lists/*
 
 # Install Python dependencies separately for layer caching
