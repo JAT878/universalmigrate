@@ -24,6 +24,9 @@ The platform is designed with a "lift and shift" approach in mind, allowing cons
 
 ## Architecture
 
+- **[`architecture.md`](./architecture.md)** — the broad product vision across all connector types (relational, NoSQL, CRM, warehouses).
+- **[`architecture-relational.md`](./architecture-relational.md)** — the focused, buildable architecture and phased build plan for **relational→relational** migrations (PostgreSQL ↔ SQL Server ↔ MySQL), covering both 1:1 lift-and-shift and M&A "merge two different databases" scenarios.
+
 UniversalMigrate follows a multi-layered architecture:
 
 - **Control Plane**: Manages user access, project configuration, and templates

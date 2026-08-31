@@ -1,3 +1,8 @@
+> **Note:** This document is the broad, all-connector product vision. For the
+> focused, buildable architecture and phased plan scoped to **relational→relational**
+> migrations (PostgreSQL ↔ SQL Server ↔ MySQL), including the M&A "merge two
+> different databases" case, see [`architecture-relational.md`](./architecture-relational.md).
+
 1. Product Definition
 Build UniversalMigrate, a lightweight, secure, cloud-based migration platform for rapidly moving schemas and data between heterogeneous systems.
 
